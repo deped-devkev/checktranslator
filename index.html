@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cheque Amount Translator</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+    .container { max-width: 500px; width: 100%; padding: 20px; background: #1e293b; border-radius: 12px; }
+    h1 { text-align: center; margin-bottom: 5px; }
+    p { text-align: center; font-size: 0.9rem; color: #94a3b8; margin-bottom: 20px; }
+    label { display: block; margin-bottom: 6px; }
+    input { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #f8fafc; }
+    .output { margin-top: 15px; padding: 10px; background: #0f172a; border-radius: 8px; border: 1px solid #475569; }
+    .label { font-size: 0.75rem; color: #94a3b8; margin-bottom: 4px; }
+    .tips { font-size: 0.75rem; color: #94a3b8; margin-top: 10px; }
+    ul { margin: 5px 0 0 20px; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Cheque Amount Translator</h1>
+    <p>2025 PCHC-compliant output • Figures → Words</p>
+
+    <label>Amount in figures (no ₱, two decimals)</label>
+    <input type="text" id="amountInput" placeholder="e.g., 1,234.56" />
+
+    <div id="figuresOutput" class="output" style="display:none;">
+      <div class="label">Amount in Figures (compliant)</div>
+      <div id="figuresValue"></div>
+    </div>
+
+    <div id="wordsOutput" class="output" style="display:none;">
+      <div class="label">Amount in Words</div>
+      <div id="wordsValue"></div>
+    </div>
+
+    <div class="tips">
+      <p>Rules recap:</p>
+      <ul>
+        <li>No peso sign or decorative symbols in the figures box.</li>
+        <li>Always two decimals; use commas for thousands.</li>
+        <li>Words end with “Only”; centavos as XX/100.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    function numberToWords(n) {
+      if (n === 0) return "Zero";
+      const below20 = ["", "One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+      const tens = ["", "", "Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+      const scales = ["", "Thousand", "Million", "Billion", "Trillion"];
+      function chunkToWords(num) {
+        let res = "";
+        const h = Math.floor(num / 100);
+        const t = num % 100;
+        if (h) res += below20[h] + " Hundred";
+        if (h && t) res += " ";
+        if (t < 20) {
+          res += below20[t];
+        } else {
+          const ten = Math.floor(t / 10);
+          const one = t % 10;
+          res += tens[ten];
+          if (one) res += (ten ? " " : "") + below20[one];
+        }
+        return res.trim();
+      }
+      const parts = [];
+      let i = 0;
+      while (n > 0 && i < scales.length) {
+        const chunk = n % 1000;
+        if (chunk) {
+          const words = chunkToWords(chunk);
+          const scale = scales[i];
+          parts.unshift(`${words}${scale ? " " + scale : ""}`);
+        }
+        n = Math.floor(n / 1000);
+        i++;
+      }
+      return parts.join(" ").trim();
+    }
+
+    document.getElementById('amountInput').addEventListener('input', function() {
+      const input = this.value.replace(/[₱PHPphp\s]/g, '').replace(/,/g, '');
+      if (!/^\d*(\.\d{0,2})?$/.test(input) || input === '') {
+        document.getElementById('figuresOutput').style.display = 'none';
+        document.getElementById('wordsOutput').style.display = 'none';
+        return;
+      }
+      const parts = input.split('.');
+      const pesosNum = Number(parts[0] || 0);
+      const centsNum = Number((parts[1] || '').padEnd(2, '0'));
+      const formattedFigures = pesosNum.toLocaleString(undefined, { maximumFractionDigits: 0 }) + '.' + centsNum.toString().padStart(2, '0');
+      const words = numberToWords(pesosNum) + ' Pesos' + (centsNum > 0 ? ` and ${centsNum}/100` : '') + ' Only';
+
+      document.getElementById('figuresValue').textContent = formattedFigures;
+      document.getElementById('wordsValue').textContent = words;
+      document.getElementById('figuresOutput').style.display = 'block';
+      document.getElementById('wordsOutput').style.display = 'block';
+    });
+  </script>
+</body>
+</html>
